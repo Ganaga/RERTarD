@@ -37,13 +37,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    env_file:
+      - config.env
     environment:
       DATABASE_URL: postgresql://rer:${POSTGRES_PASSWORD}@postgres/rerd
-      RER_D_UICS: ${RER_D_UICS}
-      COLLECT_INTERVAL: ${COLLECT_INTERVAL:-120}
-      BRANCH_CORBEIL_UIC: ${BRANCH_CORBEIL_UIC}
-      BRANCH_COMBS_UIC: ${BRANCH_COMBS_UIC}
-      BRANCH_NORD_UICS: ${BRANCH_NORD_UICS}
     restart: unless-stopped
 
   metabase:
