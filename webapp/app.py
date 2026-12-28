@@ -62,7 +62,11 @@ def get_stats(year: int, month: int, branch: str = "all"):
             COUNT(*)                                        AS total,
             COUNT(*) FILTER (WHERE cancelled)               AS cancelled,
             COUNT(*) FILTER (WHERE current_delay > 300)     AS delayed_5,
-            COUNT(*) FILTER (WHERE current_delay > 600)     AS delayed_10
+            COUNT(*) FILTER (WHERE current_delay > 600)     AS delayed_10,
+            COUNT(*) FILTER (
+                WHERE NOT cancelled
+                AND (current_delay IS NULL OR current_delay < 300)
+            )                                               AS on_time
         FROM last_obs
     """
 
@@ -75,6 +79,8 @@ def get_stats(year: int, month: int, branch: str = "all"):
         "cancelled": row[1] or 0,
         "delayed_5": row[2] or 0,
         "delayed_10": row[3] or 0,
+        "on_time": row[4] or 0,
+        "pct_on_time": round((row[4] or 0) / total * 100, 1) if total else None,
         "pct_delayed_5": round((row[2] or 0) / total * 100, 1) if total else 0,
         "pct_delayed_10": round((row[3] or 0) / total * 100, 1) if total else 0,
     }

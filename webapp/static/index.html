@@ -63,11 +63,11 @@
     /* ── Stats cards ─────────────────────────────────── */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: 1.6fr repeat(3, 1fr);
       gap: 0.75rem;
       margin-bottom: 1.25rem;
     }
-    @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
 
     .stat-card {
       background: var(--surface);
@@ -90,6 +90,14 @@
       margin-bottom: 0.2rem;
     }
     .stat-card .s-sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* Carte régularité — plus grande, valeur colorée */
+    .stat-card.primary { padding: 1.1rem 1.3rem; }
+    .stat-card.primary .s-value { font-size: 2.75rem; }
+    .stat-card.primary .s-label { font-size: 0.72rem; }
+    .pct-green  { color: #16a34a; }
+    .pct-yellow { color: #d97706; }
+    .pct-red    { color: #dc2626; }
 
     /* ── Calendar card ───────────────────────────────── */
     .calendar-card {
@@ -235,6 +243,11 @@
 <main>
   <!-- Stats -->
   <div class="stats-grid">
+    <div class="stat-card primary">
+      <div class="s-label">Régularité SNCF</div>
+      <div class="s-value" id="stat-regularity">—</div>
+      <div class="s-sub">trains à moins de 5 min de retard</div>
+    </div>
     <div class="stat-card">
       <div class="s-label">Trains</div>
       <div class="s-value" id="stat-total">—</div>
@@ -244,11 +257,6 @@
       <div class="s-label">Annulés</div>
       <div class="s-value" id="stat-cancelled">—</div>
       <div class="s-sub" id="stat-cancelled-pct">&nbsp;</div>
-    </div>
-    <div class="stat-card">
-      <div class="s-label">Retard &gt; 5 min</div>
-      <div class="s-value" id="stat-d5">—</div>
-      <div class="s-sub" id="stat-d5-pct">&nbsp;</div>
     </div>
     <div class="stat-card">
       <div class="s-label">Retard &gt; 10 min</div>
@@ -346,15 +354,27 @@
       );
       const d = await r.json();
       const fmt = n => n.toLocaleString('fr-FR');
-      const pct = (n, t) => t ? `${(n / t * 100).toFixed(1)} %` : '';
+
+      // Régularité — couleur selon seuils SNCF
+      const reg = document.getElementById('stat-regularity');
+      if (d.pct_on_time === null) {
+        reg.textContent = '—';
+        reg.className = 's-value';
+      } else {
+        reg.textContent = `${d.pct_on_time} %`;
+        reg.className = 's-value ' + (
+          d.pct_on_time >= 90 ? 'pct-green' :
+          d.pct_on_time >= 80 ? 'pct-yellow' : 'pct-red'
+        );
+      }
 
       document.getElementById('stat-total').textContent     = fmt(d.total);
       document.getElementById('stat-cancelled').textContent = fmt(d.cancelled);
-      document.getElementById('stat-d5').textContent        = fmt(d.delayed_5);
       document.getElementById('stat-d10').textContent       = fmt(d.delayed_10);
-      document.getElementById('stat-cancelled-pct').textContent = pct(d.cancelled, d.total);
-      document.getElementById('stat-d5-pct').textContent        = d.total ? `${d.pct_delayed_5} %` : '';
-      document.getElementById('stat-d10-pct').textContent       = d.total ? `${d.pct_delayed_10} %` : '';
+      document.getElementById('stat-cancelled-pct').textContent =
+        d.total ? `${(d.cancelled / d.total * 100).toFixed(1)} %` : '';
+      document.getElementById('stat-d10-pct').textContent   =
+        d.total ? `${d.pct_delayed_10} %` : '';
     } catch (e) { console.error('stats:', e); }
   }
 
