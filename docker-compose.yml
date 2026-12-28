@@ -43,6 +43,7 @@ services:
       - config.env
     environment:
       DATABASE_URL: postgresql://rer:${POSTGRES_PASSWORD}@postgres/rerd
+      IDFM_API_KEY: ${IDFM_API_KEY}
     restart: unless-stopped
 
   webapp:

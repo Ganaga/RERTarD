@@ -12,7 +12,7 @@ usage() {
 # Si un proxy HTTP(S) est configuré dans l'environnement (HTTP_PROXY / HTTPS_PROXY),
 # ces domaines doivent être accessibles à travers lui.
 EXTERNAL_DOMAINS=(
-    "api.trainnomade.fr"
+    "prim.iledefrance-mobilites.fr"
 )
 
 # Transmet le proxy système aux conteneurs Docker et affiche les domaines autorisés.

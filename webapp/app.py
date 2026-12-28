@@ -51,12 +51,12 @@ def get_stats(year: int, month: int, branch: str = "all"):
 
     q = f"""
         WITH last_obs AS (
-            SELECT DISTINCT ON (service_date, train_key)
-                id, service_date, train_key, current_delay, cancelled
+            SELECT DISTINCT ON (service_date, journey_ref)
+                id, service_date, journey_ref, current_delay, cancelled
             FROM train_observations
             WHERE service_date BETWEEN %(start)s AND %(end)s
             {b_sql}
-            ORDER BY service_date, train_key, snapshot_id DESC
+            ORDER BY service_date, journey_ref, snapshot_id DESC
         )
         SELECT
             COUNT(*)                                        AS total,
@@ -90,12 +90,12 @@ def get_calendar(year: int, month: int, branch: str = "all"):
 
     q = f"""
         WITH last_obs AS (
-            SELECT DISTINCT ON (service_date, train_key)
-                id, service_date, train_key, current_delay, cancelled
+            SELECT DISTINCT ON (service_date, journey_ref)
+                id, service_date, journey_ref, current_delay, cancelled
             FROM train_observations
             WHERE service_date BETWEEN %(start)s AND %(end)s
             {b_sql}
-            ORDER BY service_date, train_key, snapshot_id DESC
+            ORDER BY service_date, journey_ref, snapshot_id DESC
         )
         SELECT
             service_date,
@@ -137,29 +137,29 @@ def get_day(date_str: str, branch: str = "all"):
 
     q = f"""
         WITH last_obs AS (
-            SELECT DISTINCT ON (train_key)
-                id, train_key, origin_name, destination_name,
-                current_delay, cancelled, no_realtime
+            SELECT DISTINCT ON (journey_ref)
+                id, journey_ref, train_numbers,
+                origin_name, destination_name,
+                current_delay, cancelled
             FROM train_observations
             WHERE service_date = %(date)s
             {b_sql}
-            ORDER BY train_key, snapshot_id DESC
+            ORDER BY journey_ref, snapshot_id DESC
         )
         SELECT
-            lo.train_key,
+            lo.train_numbers,
             lo.origin_name,
             lo.destination_name,
             lo.current_delay,
             lo.cancelled,
-            lo.no_realtime,
             ARRAY_AGG(DISTINCT tob.branch_code)
                 FILTER (WHERE tob.branch_code IS NOT NULL) AS branches
         FROM last_obs lo
         LEFT JOIN train_observation_branches tob
             ON tob.train_observation_id = lo.id
         GROUP BY
-            lo.train_key, lo.origin_name, lo.destination_name,
-            lo.current_delay, lo.cancelled, lo.no_realtime
+            lo.train_numbers, lo.origin_name, lo.destination_name,
+            lo.current_delay, lo.cancelled
         ORDER BY lo.current_delay DESC NULLS LAST
     """
 
@@ -168,13 +168,12 @@ def get_day(date_str: str, branch: str = "all"):
 
     return [
         {
-            "train_key": row[0],
+            "train_key": row[0] or "—",
             "origin": row[1],
             "destination": row[2],
             "delay_seconds": row[3],
             "cancelled": row[4],
-            "no_realtime": row[5],
-            "branches": row[6] or [],
+            "branches": row[5] or [],
         }
         for row in rows
     ]
