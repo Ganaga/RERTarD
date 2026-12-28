@@ -60,4 +60,4 @@ case "$MODE" in
 esac
 
 configure_proxy
-docker compose up "${COMPOSE_ARGS[@]}"
+docker compose up --build "${COMPOSE_ARGS[@]}"
