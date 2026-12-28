@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Observatoire RER D</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-dark: #1e3a5f;
+      --blue:      #2563eb;
+      --bg:        #f1f5f9;
+      --surface:   #ffffff;
+      --border:    #e2e8f0;
+      --text:      #0f172a;
+      --muted:     #64748b;
+      --green-bg:  #bbf7d0; --green-fg: #166534;
+      --yellow-bg: #fef08a; --yellow-fg: #854d0e;
+      --orange-bg: #fed7aa; --orange-fg: #9a3412;
+      --red-bg:    #fecaca; --red-fg:   #991b1b;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    header {
+      background: var(--blue-dark);
+      color: #fff;
+      padding: 0.875rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+
+    .branch-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .branch-tab {
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255,255,255,0.35);
+      background: transparent;
+      color: rgba(255,255,255,0.85);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .branch-tab:hover { border-color: rgba(255,255,255,0.7); color: #fff; }
+    .branch-tab.active { background: #fff; color: var(--blue-dark); border-color: #fff; }
+
+    /* ── Layout ──────────────────────────────────────── */
+    main { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+    /* ── Stats cards ─────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .stat-card {
+      background: var(--surface);
+      border-radius: 0.75rem;
+      padding: 1rem 1.1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+    .stat-card .s-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+    .stat-card .s-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 0.2rem;
+    }
+    .stat-card .s-sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* ── Calendar card ───────────────────────────────── */
+    .calendar-card {
+      background: var(--surface);
+      border-radius: 0.75rem;
+      padding: 1.25rem 1.25rem 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      margin-bottom: 1.25rem;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .nav-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 0.4rem;
+      padding: 0.3rem 0.7rem;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1;
+    }
+    .nav-btn:hover { background: var(--bg); color: var(--text); }
+    .month-label { font-size: 1rem; font-weight: 600; min-width: 190px; text-align: center; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+    }
+    .day-header {
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 0.3rem 0 0.5rem;
+    }
+
+    .day-cell {
+      aspect-ratio: 1;
+      border-radius: 0.4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      user-select: none;
+    }
+    .day-cell:hover { transform: scale(1.06); box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+    .day-cell .d-num { font-size: 0.85rem; font-weight: 600; line-height: 1; }
+    .day-cell .d-pct { font-size: 0.6rem; margin-top: 2px; font-weight: 500; }
+
+    .day-cell.empty-slot  { background: transparent; cursor: default; }
+    .day-cell.empty-slot:hover { transform: none; box-shadow: none; }
+    .day-cell.no-data     { background: var(--bg); color: #94a3b8; cursor: default; }
+    .day-cell.no-data:hover { transform: none; box-shadow: none; }
+    .day-cell.green       { background: var(--green-bg);  color: var(--green-fg);  }
+    .day-cell.yellow      { background: var(--yellow-bg); color: var(--yellow-fg); }
+    .day-cell.orange      { background: var(--orange-bg); color: var(--orange-fg); }
+    .day-cell.red         { background: var(--red-bg);    color: var(--red-fg);    }
+    .day-cell.today       { outline: 2px solid var(--blue-dark); outline-offset: 1px; }
+    .day-cell.selected    { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+    /* ── Legend ──────────────────────────────────────── */
+    .legend {
+      display: flex;
+      gap: 1rem;
+      margin-top: 0.9rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--muted); }
+    .legend-dot  { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ── Day detail ──────────────────────────────────── */
+    .day-detail {
+      background: var(--surface);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+    .day-detail h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 1rem; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      text-align: left;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #f8fafc; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--bg); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+      margin: 1px;
+    }
+    .badge-cancelled { background: var(--red-bg);    color: var(--red-fg);   }
+    .badge-no-rt     { background: #f1f5f9;           color: var(--muted);    }
+    .badge-corbeil   { background: #dbeafe;           color: #1e40af;         }
+    .badge-combs     { background: #ede9fe;           color: #5b21b6;         }
+    .badge-nord      { background: #d1fae5;           color: #065f46;         }
+
+    .ok   { color: #16a34a; }
+    .warn { color: #d97706; }
+    .crit { color: #dc2626; font-weight: 600; }
+    .muted-text { color: #94a3b8; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🚉 Observatoire RER D</h1>
+  <div class="branch-tabs">
+    <button class="branch-tab active" data-branch="all">Toutes branches</button>
+    <button class="branch-tab" data-branch="corbeil">Corbeil</button>
+    <button class="branch-tab" data-branch="combs">Combs</button>
+    <button class="branch-tab" data-branch="nord">Nord</button>
+  </div>
+</header>
+
+<main>
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="s-label">Trains</div>
+      <div class="s-value" id="stat-total">—</div>
+      <div class="s-sub">ce mois</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Annulés</div>
+      <div class="s-value" id="stat-cancelled">—</div>
+      <div class="s-sub" id="stat-cancelled-pct">&nbsp;</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Retard &gt; 5 min</div>
+      <div class="s-value" id="stat-d5">—</div>
+      <div class="s-sub" id="stat-d5-pct">&nbsp;</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Retard &gt; 10 min</div>
+      <div class="s-value" id="stat-d10">—</div>
+      <div class="s-sub" id="stat-d10-pct">&nbsp;</div>
+    </div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="calendar-card">
+    <div class="cal-nav">
+      <button class="nav-btn" id="prev-month" aria-label="Mois précédent">&#8592;</button>
+      <div class="month-label" id="month-label"></div>
+      <button class="nav-btn" id="next-month" aria-label="Mois suivant">&#8594;</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green-bg)"></div>&le; 5 % retard</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow-bg)"></div>5–30 %</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--orange-bg)"></div>&gt; 30 % ou annulation</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red-bg)"></div>&gt; 50 % ou 3+ annulations</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--bg); border:1px solid var(--border)"></div>Pas de données</div>
+    </div>
+  </div>
+
+  <!-- Day detail -->
+  <div class="day-detail hidden" id="day-detail">
+    <h2 id="day-detail-title"></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Train</th>
+            <th>Origine</th>
+            <th>Destination</th>
+            <th>Retard</th>
+            <th>Branches</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody id="day-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+  const MONTHS = ['Janvier','Février','Mars','Avril','Mai','Juin',
+                  'Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  const DAYS   = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  const BRANCH_LABEL = { corbeil: 'Corbeil', combs: 'Combs', nord: 'Nord' };
+
+  let curYear, curMonth, curBranch = 'all', selectedDate = null;
+  let calData = {};
+
+  /* ── Init ───────────────────────────────────────── */
+  function init() {
+    const now = new Date();
+    curYear  = now.getFullYear();
+    curMonth = now.getMonth() + 1;
+
+    document.getElementById('prev-month').addEventListener('click', () => {
+      curMonth--; if (curMonth < 1) { curMonth = 12; curYear--; }
+      closeDetail(); loadAll();
+    });
+    document.getElementById('next-month').addEventListener('click', () => {
+      curMonth++; if (curMonth > 12) { curMonth = 1; curYear++; }
+      closeDetail(); loadAll();
+    });
+
+    document.querySelectorAll('.branch-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.branch-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curBranch = btn.dataset.branch;
+        closeDetail();
+        loadAll();
+      });
+    });
+
+    loadAll();
+  }
+
+  /* ── Data fetching ───────────────────────────────── */
+  async function loadAll() {
+    document.getElementById('month-label').textContent =
+      `${MONTHS[curMonth - 1]} ${curYear}`;
+    await Promise.all([loadStats(), loadCalendar()]);
+  }
+
+  async function loadStats() {
+    try {
+      const r = await fetch(
+        `/api/stats?year=${curYear}&month=${curMonth}&branch=${curBranch}`
+      );
+      const d = await r.json();
+      const fmt = n => n.toLocaleString('fr-FR');
+      const pct = (n, t) => t ? `${(n / t * 100).toFixed(1)} %` : '';
+
+      document.getElementById('stat-total').textContent     = fmt(d.total);
+      document.getElementById('stat-cancelled').textContent = fmt(d.cancelled);
+      document.getElementById('stat-d5').textContent        = fmt(d.delayed_5);
+      document.getElementById('stat-d10').textContent       = fmt(d.delayed_10);
+      document.getElementById('stat-cancelled-pct').textContent = pct(d.cancelled, d.total);
+      document.getElementById('stat-d5-pct').textContent        = d.total ? `${d.pct_delayed_5} %` : '';
+      document.getElementById('stat-d10-pct').textContent       = d.total ? `${d.pct_delayed_10} %` : '';
+    } catch (e) { console.error('stats:', e); }
+  }
+
+  async function loadCalendar() {
+    try {
+      const r = await fetch(
+        `/api/calendar?year=${curYear}&month=${curMonth}&branch=${curBranch}`
+      );
+      const rows = await r.json();
+      calData = {};
+      rows.forEach(d => { calData[d.date] = d; });
+    } catch (e) { calData = {}; }
+    renderCalendar();
+  }
+
+  async function loadDay(dateStr) {
+    selectedDate = dateStr;
+    renderCalendar();
+
+    try {
+      const r = await fetch(`/api/day/${dateStr}?branch=${curBranch}`);
+      const trains = await r.json();
+      renderDayDetail(trains, dateStr);
+    } catch (e) { console.error('day:', e); }
+  }
+
+  /* ── Calendar rendering ──────────────────────────── */
+  function colorClass(d) {
+    if (!d || d.total === 0) return 'no-data';
+    const pct = d.delayed_5 / d.total;
+    if (d.cancelled >= 3 || pct > 0.5) return 'red';
+    if (d.cancelled >= 1 || pct > 0.3) return 'orange';
+    if (pct > 0.05)                    return 'yellow';
+    return 'green';
+  }
+
+  function renderCalendar() {
+    const grid = document.getElementById('cal-grid');
+    grid.innerHTML = '';
+
+    DAYS.forEach(d => {
+      const h = document.createElement('div');
+      h.className = 'day-header';
+      h.textContent = d;
+      grid.appendChild(h);
+    });
+
+    // Leading empty slots (Mon=0 … Sun=6)
+    let startCol = new Date(curYear, curMonth - 1, 1).getDay(); // 0=Sun
+    startCol = startCol === 0 ? 6 : startCol - 1;
+    for (let i = 0; i < startCol; i++) {
+      const e = document.createElement('div');
+      e.className = 'day-cell empty-slot';
+      grid.appendChild(e);
+    }
+
+    const today        = new Date();
+    const daysInMonth  = new Date(curYear, curMonth, 0).getDate();
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = `${curYear}-${String(curMonth).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const data    = calData[dateStr];
+      const cc      = colorClass(data);
+
+      const isToday    = today.getFullYear() === curYear
+                      && today.getMonth() + 1 === curMonth
+                      && today.getDate()      === day;
+      const isSelected = dateStr === selectedDate;
+
+      const cell = document.createElement('div');
+      cell.className = `day-cell ${cc}${isToday ? ' today' : ''}${isSelected ? ' selected' : ''}`;
+
+      let pctTxt = '';
+      if (data && data.total > 0) {
+        pctTxt = `${Math.round(data.delayed_5 / data.total * 100)}%`;
+      }
+
+      cell.innerHTML = `<span class="d-num">${day}</span>${pctTxt ? `<span class="d-pct">${pctTxt}</span>` : ''}`;
+
+      if (data && data.total > 0) {
+        cell.addEventListener('click', () => loadDay(dateStr));
+        cell.title = `${data.total} trains · ${data.cancelled} annulé(s) · ${pctTxt} >5 min`;
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+
+  /* ── Day detail rendering ────────────────────────── */
+  function formatDelay(sec) {
+    if (sec === null || sec === undefined) return '<span class="muted-text">—</span>';
+    if (sec <= 60)  return '<span class="ok">À l\'heure</span>';
+    const min = Math.round(sec / 60);
+    if (sec > 600)  return `<span class="crit">+${min} min</span>`;
+    if (sec > 300)  return `<span class="warn">+${min} min</span>`;
+    return `<span class="muted-text">+${min} min</span>`;
+  }
+
+  function renderDayDetail(trains, dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const title = `${d} ${MONTHS[m - 1]} ${y} — ${trains.length} train${trains.length !== 1 ? 's' : ''}`;
+    document.getElementById('day-detail-title').textContent = title;
+
+    const tbody = document.getElementById('day-tbody');
+    tbody.innerHTML = trains.map(t => {
+      const statBadges = [];
+      if (t.cancelled)   statBadges.push('<span class="badge badge-cancelled">Annulé</span>');
+      if (t.no_realtime) statBadges.push('<span class="badge badge-no-rt">Sans temps réel</span>');
+      if (!statBadges.length) statBadges.push('<span class="ok">Normal</span>');
+
+      const branchBadges = (t.branches || []).map(b =>
+        `<span class="badge badge-${b}">${BRANCH_LABEL[b] || b}</span>`
+      ).join('');
+
+      return `<tr>
+        <td><strong>${t.train_key}</strong></td>
+        <td>${t.origin || '<span class="muted-text">—</span>'}</td>
+        <td>${t.destination || '<span class="muted-text">—</span>'}</td>
+        <td>${formatDelay(t.delay_seconds)}</td>
+        <td>${branchBadges || '<span class="muted-text">—</span>'}</td>
+        <td>${statBadges.join(' ')}</td>
+      </tr>`;
+    }).join('');
+
+    const detail = document.getElementById('day-detail');
+    detail.classList.remove('hidden');
+    detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function closeDetail() {
+    selectedDate = null;
+    document.getElementById('day-detail').classList.add('hidden');
+  }
+
+  init();
+</script>
+
+</body>
+</html>

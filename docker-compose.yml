@@ -43,6 +43,23 @@ services:
       DATABASE_URL: postgresql://rer:${POSTGRES_PASSWORD}@postgres/rerd
     restart: unless-stopped
 
+  webapp:
+    build: ./webapp
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    ports:
+      - "8080:8080"
+    env_file:
+      - config.env
+    environment:
+      DATABASE_URL: postgresql://rer:${POSTGRES_PASSWORD}@postgres/rerd
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   metabase:
     image: metabase/metabase:latest
     deploy:
