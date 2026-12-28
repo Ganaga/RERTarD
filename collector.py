@@ -207,6 +207,13 @@ def collect():
     trains = data.get("trains", {})
 
     with psycopg.connect(DATABASE_URL) as conn:
+        if conn.execute(
+            "SELECT 1 FROM snapshots WHERE collected_at = %s LIMIT 1",
+            (collected_at,),
+        ).fetchone():
+            logging.debug("Flux inchangé (collected_at=%s), ignoré", collected_at)
+            return None, None
+
         snapshot = conn.execute("""
             INSERT INTO snapshots (
                 collected_at, data_timestamp, expires_at,
@@ -325,6 +332,8 @@ def run():
 
     try:
         trains_matched, trains_total = collect()
+        if trains_matched is None:
+            return  # flux identique au précédent, rien à enregistrer
         status = "success"
     except Exception:
         error_message = str(sys.exc_info()[1])
