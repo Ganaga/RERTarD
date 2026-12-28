@@ -210,7 +210,8 @@ def collect():
                 for c in calls
             )
 
-            # Retard courant = retard à destination (dernier arrêt)
+            # Retard courant = retard à destination (dernier arrêt estimé)
+            last = calls[-1]
             last_aimed_arr = parse_dt(last.get("AimedArrivalTime"))
             last_exp_arr   = parse_dt(last.get("ExpectedArrivalTime"))
             current_delay  = delay_seconds(last_aimed_arr, last_exp_arr)
