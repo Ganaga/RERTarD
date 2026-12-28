@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+    echo "Usage: $0 [full|collect]"
+    echo "  full    : lance tous les services — postgres, collecteur, webapp, metabase (défaut)"
+    echo "  collect : lance uniquement postgres et le collecteur (mode léger, sans ports exposés)"
+    exit 1
+}
+
 # Domaines externes utilisés par le collecteur.
 # Si un proxy HTTP(S) est configuré dans l'environnement (HTTP_PROXY / HTTPS_PROXY),
 # ces domaines doivent être accessibles à travers lui.
@@ -38,5 +45,19 @@ cleanup() {
 
 trap cleanup EXIT
 
+MODE="${1:-full}"
+COMPOSE_ARGS=()
+
+case "$MODE" in
+    full)
+        ;;
+    collect)
+        COMPOSE_ARGS=(postgres collector)
+        ;;
+    *)
+        usage
+        ;;
+esac
+
 configure_proxy
-docker compose up
+docker compose up "${COMPOSE_ARGS[@]}"
